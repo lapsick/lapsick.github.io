@@ -1,0 +1,200 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const modes = [
+  ['research', 'Research', 'Find and verify technical evidence.', 'Investigate the question using authoritative documentation, standards, original research and maintained repositories. Cross-check important claims, cite sources with dates and versions, distinguish facts from inference, and finish with limitations, implications and a practical experiment.'],
+  ['learn', 'Learn', 'Understand concepts from first principles.', 'Teach the topic from fundamentals using a mental model, concrete examples, trade-offs, common mistakes and a hands-on exercise. Ask three comprehension questions and wait for answers before revealing solutions.'],
+  ['compare', 'Compare', 'Evaluate technologies and decisions.', 'Compare alternatives against correctness, performance, reliability, maintainability, cost, operational complexity and migration risk. Use comparable evidence, identify unknowns, recommend a default with reversal conditions and draft an architecture decision record.'],
+  ['design', 'Design', 'Plan systems and architecture.', 'Establish requirements, workload, boundaries and data ownership. Propose the simplest viable architecture and alternatives, illustrate flows, discuss failure modes, consistency, defensive security controls, observability, cost and evolution. Provide an incremental validation plan.'],
+  ['debug', 'Debug', 'Find evidence for root causes.', 'Establish expected versus actual behavior, environment, sanitized logs and recent changes. Rank plausible causes and suggest safe, reversible checks one at a time. Explain what results mean and suggest a minimal fix, regression tests and prevention when verified. Never request secrets.'],
+  ['review', 'Review', 'Improve code quality and reliability.', 'Review supplied code for correctness, readability, performance, reliability, defensive security and test coverage. Prioritize concrete findings by severity and confidence, suggest minimal safe fixes and tests, distinguish blockers from preferences, and state what cannot be verified.'],
+  ['docs', 'Documentation', 'Find official, version-specific guidance.', 'Locate official documentation, specifications, API references and migration notes for the relevant versions. Link directly to applicable sections, show a minimal example and flag deprecated or version-dependent behavior.'],
+  ['pulse', 'Engineering radar', 'Discover important recent developments.', 'Search the last seven days for relevant official release notes, engineering blogs, standards and original research. Include dates, source links, significance and an adopt, investigate or monitor recommendation. Separate announcements from stable releases; include one evergreen resource.'],
+  ['recall', 'Recall', 'Turn knowledge into durable understanding.', 'Use active recall for the topic and notes: ask questions, wait for answers, correct misconceptions, then create concise flashcards and an applied exercise. Suggest review intervals for difficult concepts.'],
+];
+---
+
+<BaseLayout title="AI Harness — Engineering Workbench" description="A local-first prompt workbench for software engineering research, learning, design and technical decisions.">
+  <section class="container harness" id="harness">
+    <header class="intro">
+      <p class="eyebrow">TOOLS / ENGINEERING WORKBENCH</p>
+      <h1>AI Harness<span class="cursor">_</span></h1>
+      <p>Turn engineering questions into evidence-backed answers, practical experiments, and lasting knowledge.</p>
+      <div class="badges"><span>9 workflows</span><span>Model agnostic</span><span>Local-first</span></div>
+    </header>
+    <noscript><p class="notice">Enable JavaScript for prompt generation and local notes. All mode instructions remain available below.</p></noscript>
+    <div class="workbench">
+      <section class="panel modes" aria-labelledby="mode-heading">
+        <p class="step">01 / SELECT</p><h2 id="mode-heading">Choose a mode</h2>
+        <div class="mode-grid">
+          {modes.map(([id, name, description, prompt], i) => (
+            <button type="button" class="mode" data-mode={id} data-prompt={prompt} aria-pressed={i === 0 ? 'true' : 'false'}>
+              <span class="mode-name"><span class="mode-index">{String(i + 1).padStart(2, '0')}</span>{name}</span>
+              <span class="muted">{description}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section class="panel compose" aria-labelledby="compose-heading">
+        <p class="step">02 / CONFIGURE</p><h2 id="compose-heading">Build your prompt</h2>
+        <label for="topic">Question / objective</label>
+        <textarea id="topic" rows="3" placeholder="e.g. How does PostgreSQL MVCC work internally?"></textarea>
+        <label for="stack">Stack and versions</label>
+        <input id="stack" placeholder="e.g. Go 1.24, PostgreSQL 17" />
+        <div class="row">
+          <div><label for="depth">Depth</label><select id="depth"><option>Practical</option><option>Quick answer</option><option>Deep dive</option></select></div>
+          <div><label for="language">Response language</label><select id="language"><option>English</option><option>Ukrainian</option></select></div>
+        </div>
+        <label for="context">Context / constraints</label>
+        <textarea id="context" rows="3" placeholder="Scale, requirements, assumptions, what you tried..."></textarea>
+        <p class="muted small">Stack, depth and language are saved in this browser. Do not enter credentials or sensitive information.</p>
+        <button type="button" id="reset" class="secondary">Clear question &amp; context</button>
+      </section>
+      <section class="panel output" aria-labelledby="output-heading">
+        <p class="step">03 / USE</p><h2 id="output-heading">Generated prompt <span id="command" class="command">/research</span></h2>
+        <textarea id="prompt" rows="12" readonly aria-label="Generated prompt"></textarea>
+        <div class="actions"><button type="button" id="copy" class="primary">Copy prompt</button><a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT ↗</a><a href="https://claude.ai/" target="_blank" rel="noopener noreferrer">Claude ↗</a><a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini ↗</a></div>
+        <p id="copy-status" class="small muted" aria-live="polite">Copy the prompt, open your AI assistant, and paste it into a new conversation.</p>
+      </section>
+      <section class="panel notebook" aria-labelledby="notebook-heading">
+        <p class="step">04 / RETAIN</p><h2 id="notebook-heading">Engineering notebook</h2>
+        <p class="muted">Capture decisions, research findings and learning notes. Notes stay in this browser; export a backup before clearing site data.</p>
+        <form id="note-form">
+          <label for="note-title">Topic</label><input id="note-title" required maxlength="160" placeholder="e.g. Database isolation levels" />
+          <label for="note-body">Finding / evidence / next action</label><textarea id="note-body" required rows="4" maxlength="15000" placeholder="Finding:&#10;Sources:&#10;Next action:"></textarea>
+          <div class="actions"><button class="primary" type="submit">Save note</button><button class="secondary" type="button" id="export">Export Markdown</button></div>
+        </form>
+        <label for="search-notes">Search notes</label><input id="search-notes" type="search" placeholder="Filter by title or content" />
+        <p class="small muted" id="note-status" aria-live="polite"></p><div id="notes"></div>
+      </section>
+    </div>
+    <details class="panel reference"><summary>Workflow reference &amp; engineering principles</summary>
+      <p>Prefer evidence to confident guesses. Separate facts, assumptions and open questions; use primary sources and version dates. Never fabricate benchmarks, APIs or test results. Start with the simplest viable solution and verify it.</p>
+      {modes.map(([id, name, , prompt]) => <div><h3>{name} <code>/{id}</code></h3><p>{prompt}</p></div>)}
+      <h3>Daily rhythm</h3><p>Morning: radar or one learning goal. During work: use the relevant mode. End of day: capture a durable finding. Weekly: revisit notes and run a practical experiment.</p>
+    </details>
+  </section>
+</BaseLayout>
+
+<script>
+  const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const topic = get<HTMLTextAreaElement>('topic'), context = get<HTMLTextAreaElement>('context'), stack = get<HTMLInputElement>('stack');
+  const depth = get<HTMLSelectElement>('depth'), language = get<HTMLSelectElement>('language'), output = get<HTMLTextAreaElement>('prompt');
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('#harness [data-mode]'));
+  let active = buttons[0];
+  const prefix = 'engineering-harness:v1:';
+  function read(key: string): string | null { try { return localStorage.getItem(prefix + key); } catch { return null; } }
+  function write(key: string, value: string): boolean { try { localStorage.setItem(prefix + key, value); return true; } catch { return false; } }
+  stack.value = read('stack') ?? '';
+  const savedDepth = read('depth'), savedLanguage = read('language');
+  if (savedDepth && Array.from(depth.options).some((x) => x.value === savedDepth)) depth.value = savedDepth;
+  if (savedLanguage && Array.from(language.options).some((x) => x.value === savedLanguage)) language.value = savedLanguage;
+  function generate() {
+    output.value = [
+      'Act as my software engineering partner.',
+      'Mode: /' + active.dataset.mode,
+      'Objective: ' + (topic.value.trim() || '[Specify your engineering question]'),
+      'Stack: ' + (stack.value.trim() || 'Not specified; ask if relevant.'),
+      'Depth: ' + depth.value + '; language: ' + language.value,
+      'Context: ' + (context.value.trim() || 'Not specified.'),
+      '', active.dataset.prompt,
+      '', 'Start with the conclusion when appropriate. Label facts, inference, assumptions and unknowns. Verify current and version-specific claims using primary sources and cite links near claims. Never invent citations, benchmarks or test outcomes. Ask only essential questions. Finish with practical next steps and confidence.'
+    ].join('\n');
+    get('command').textContent = '/' + active.dataset.mode;
+  }
+  for (const button of buttons) button.addEventListener('click', () => {
+    active = button; for (const item of buttons) item.setAttribute('aria-pressed', String(item === active)); generate();
+  });
+  for (const input of [topic, context, stack, depth, language]) input.addEventListener('input', () => {
+    if (input === stack || input === depth || input === language) write(input.id, input.value);
+    generate();
+  });
+  get('reset').addEventListener('click', () => { topic.value = ''; context.value = ''; generate(); topic.focus(); });
+  get('copy').addEventListener('click', async () => {
+    const status = get('copy-status');
+    try { await navigator.clipboard.writeText(output.value); status.textContent = 'Prompt copied. Paste it into your AI assistant.'; }
+    catch { output.focus(); output.select(); status.textContent = 'Clipboard unavailable. The prompt is selected; copy it manually.'; }
+  });
+  generate();
+  interface Note { id: string; title: string; body: string; date: string }
+  let notes: Note[] = [];
+  try {
+    const parsed: unknown = JSON.parse(read('notes') ?? '[]');
+    if (Array.isArray(parsed)) notes = parsed.filter((n): n is Note => n && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.body === 'string' && typeof n.date === 'string');
+  } catch { get('note-status').textContent = 'Saved notes could not be read.'; }
+  const noteTitle = get<HTMLInputElement>('note-title'), noteBody = get<HTMLTextAreaElement>('note-body'), search = get<HTMLInputElement>('search-notes'), list = get('notes'), noteStatus = get('note-status');
+  function saveNotes(next: Note[]) {
+    if (!write('notes', JSON.stringify(next))) { noteStatus.textContent = 'Could not save notes in this browser. Your existing notes are unchanged.'; return false; }
+    notes = next; renderNotes(); return true;
+  }
+  function renderNotes() {
+    list.replaceChildren();
+    const query = search.value.trim().toLowerCase();
+    const filtered = notes.filter((n) => (n.title + '\n' + n.body).toLowerCase().includes(query));
+    noteStatus.textContent = filtered.length + ' of ' + notes.length + ' notes';
+    if (!filtered.length) { const p = document.createElement('p'); p.textContent = query ? 'No matching notes.' : 'No notes yet. Capture your first finding.'; list.append(p); }
+    for (const note of filtered) {
+      const article = document.createElement('article'); article.className = 'saved-note';
+      const heading = document.createElement('h3'); heading.textContent = note.title;
+      const date = document.createElement('small'); date.textContent = new Date(note.date).toLocaleString();
+      const body = document.createElement('p'); body.textContent = note.body;
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'secondary'; remove.textContent = 'Delete'; remove.setAttribute('aria-label', 'Delete ' + note.title);
+      remove.addEventListener('click', () => { if (window.confirm('Delete this note?')) saveNotes(notes.filter((n) => n.id !== note.id)); });
+      article.append(heading, date, body, remove); list.append(article);
+    }
+  }
+  get('note-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const title = noteTitle.value.trim(), body = noteBody.value.trim();
+    if (!title || !body) { noteStatus.textContent = 'Enter a topic and a finding.'; return; }
+    if (saveNotes([{id: crypto.randomUUID(), title, body, date: new Date().toISOString()}, ...notes])) { noteTitle.value = ''; noteBody.value = ''; }
+  });
+  search.addEventListener('input', renderNotes);
+  get('export').addEventListener('click', () => {
+    const markdown = '# Engineering notebook\n\n' + notes.map((n) => '## ' + n.title.replace(/[\r\n]/g, ' ') + '\n\n' + n.date + '\n\n' + n.body).join('\n\n---\n\n');
+    const url = URL.createObjectURL(new Blob([markdown], {type:'text/markdown;charset=utf-8'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'engineering-notes.md'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  renderNotes();
+</script>
+
+<style>
+  .harness { padding-block: var(--space-5) var(--space-6); }
+  .intro { margin-bottom: var(--space-5); }
+  .eyebrow, .step { color: var(--color-accent); font: 600 .75rem var(--font-mono); letter-spacing: .08em; margin: 0; }
+  h1 { font-size: clamp(2.5rem, 6vw, 4rem); line-height: 1.1; margin: .5rem 0; letter-spacing: -.04em; }
+  .cursor { color: var(--color-accent); }
+  .intro > p:not(.eyebrow) { color: var(--color-text-muted); max-width: 43rem; font-size: 1.1rem; }
+  .badges, .actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  .badges span, .command { font: .75rem var(--font-mono); padding: .3rem .6rem; border: 1px solid var(--color-border); border-radius: 99px; background: var(--color-bg-subtle); }
+  .workbench { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: var(--space-3); align-items: start; }
+  .panel { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: .8rem; padding: var(--space-4); min-width: 0; }
+  h2 { font-size: 1.3rem; margin: .35rem 0 1rem; line-height: 1.3; }
+  h3 { font-size: 1rem; margin-bottom: .25rem; }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  button, input, textarea, select { font: inherit; }
+  button { cursor: pointer; }
+  .mode { color: var(--color-text); background: var(--color-bg-subtle); border: 1px solid var(--color-border); border-radius: var(--radius); padding: .65rem; text-align: left; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+  .mode[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+  .mode-name { font-weight: 700; display: flex; gap: .4rem; align-items: baseline; flex-wrap: wrap; }
+  .mode-index { color: var(--color-accent); font: .75rem var(--font-mono); }
+  .muted { color: var(--color-text-muted); font-size: .9rem; }
+  .mode .muted, .small { font-size: .8rem; }
+  label { display: block; font-weight: 600; font-size: .85rem; margin: .7rem 0 .25rem; }
+  input, textarea, select { width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-bg-subtle); color: var(--color-text); padding: .65rem; min-width: 0; }
+  textarea { resize: vertical; }
+  #prompt { font-family: var(--font-mono); font-size: .84rem; line-height: 1.6; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  .primary, .secondary { border: 1px solid var(--color-border); border-radius: var(--radius); padding: .55rem .85rem; font-weight: 600; background: var(--color-bg-subtle); color: var(--color-text); }
+  .primary { background: var(--color-accent); color: var(--color-accent-contrast); border-color: var(--color-accent); }
+  .actions { margin-top: .75rem; font-size: .85rem; }
+  .reference { margin-top: var(--space-3); }
+  summary { cursor: pointer; font-weight: 600; }
+  .notice { color: var(--color-text-muted); }
+  #notes :global(.saved-note) { border-top: 1px solid var(--color-border); padding: .75rem 0; overflow-wrap: anywhere; }
+  #notes :global(.saved-note p) { white-space: pre-wrap; margin: .5rem 0; }
+  #notes :global(.saved-note small) { color: var(--color-text-muted); }
+  #notes :global(.saved-note button) { padding: .3rem .65rem; border: 1px solid var(--color-border); background: var(--color-bg-subtle); color: var(--color-text); border-radius: var(--radius); }
+  @media (max-width: 760px) { .workbench { grid-template-columns: 1fr; } .panel { padding: 1rem; } }
+  @media (max-width: 360px) { .mode-grid, .row { grid-template-columns: 1fr; } }
+</style>
